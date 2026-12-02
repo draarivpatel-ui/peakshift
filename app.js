@@ -335,7 +335,8 @@ function renderTable() {
 }
 
 function addAppliance() {
-  const index = state.appliances.length + 1;
+  let index = state.appliances.length + 1;
+  while (state.appliances.some((appliance) => appliance.id === `custom-load-${index}`)) index += 1;
   state.appliances.push({
     id: `custom-load-${index}`,
     name: `Custom load ${index}`,
@@ -549,6 +550,7 @@ function bindEvents() {
   elements.reset.addEventListener('click', resetSample);
   elements.acknowledge.addEventListener('change', () => {
     elements.reveal.disabled = !elements.acknowledge.checked;
+    if (!elements.acknowledge.checked) elements.summary.hidden = true;
   });
   elements.reveal.addEventListener('click', () => revealSummary());
   elements.download.addEventListener('click', downloadReport);

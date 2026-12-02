@@ -470,7 +470,17 @@ function hourOrderForNaive(eveningHour, deadline) {
   return order;
 }
 
-function findNaivePlacement(appliance, occupiedMask, eveningHour) {
+function compareNumericList(first, second) {
+  const length = Math.max(first.length, second.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = first[index] ?? -1;
+    const b = second[index] ?? -1;
+    if (a !== b) return a - b;
+  }
+  return 0;
+}
+
+function naiveCandidatePlacements(appliance, eveningHour) {
   const needed = slotsNeeded(appliance);
   const deadline = effectiveDeadlineHour(appliance);
   if (needed > deadline) {
@@ -481,26 +491,59 @@ function findNaivePlacement(appliance, occupiedMask, eveningHour) {
     });
   }
 
-  if (appliance.mode === 'one-shot') {
-    const startOrder = hourOrderForNaive(eveningHour, deadline).filter((start) => start + needed <= deadline);
-    for (const start of startOrder) {
-      const placement = Array.from({ length: needed }, (_, offset) => start + offset);
-      if ((occupiedMask & maskForPlacement(placement)) === 0) return placement;
+  const hourOrder = hourOrderForNaive(eveningHour, deadline);
+  const preferenceRank = new Map(hourOrder.map((hour, index) => [hour, index]));
+  const decorated = generatePlacements(appliance).map((placement, index) => ({
+    placement,
+    index,
+    preferenceKey: appliance.mode === 'one-shot'
+      ? [preferenceRank.get(placement[0])]
+      : placement.map((hour) => preferenceRank.get(hour)).sort((a, b) => a - b)
+  }));
+  decorated.sort((first, second) => {
+    const byPreference = compareNumericList(first.preferenceKey, second.preferenceKey);
+    if (byPreference !== 0) return byPreference;
+    const byHours = comparePlacements(first.placement, second.placement);
+    return byHours !== 0 ? byHours : first.index - second.index;
+  });
+  return decorated.map(({ placement }) => placement);
+}
+
+function findNaivePlacements(appliances, eveningHour) {
+  const candidateOrders = appliances.map((appliance) => naiveCandidatePlacements(appliance, eveningHour));
+  const occupiedByCircuit = new Map();
+  const chosen = Array.from({ length: appliances.length }, () => null);
+  let nodes = 0;
+
+  function search(index) {
+    nodes += 1;
+    if (nodes > DEFAULT_MAX_NODES) {
+      fail('SEARCH_SPACE_TOO_LARGE', `Naive evening placement search exceeded ${DEFAULT_MAX_NODES} nodes.`, {
+        maxNodes: DEFAULT_MAX_NODES
+      });
     }
-  } else {
-    const placement = [];
-    for (const hour of hourOrderForNaive(eveningHour, deadline)) {
-      if ((occupiedMask & (1 << hour)) === 0) placement.push(hour);
-      if (placement.length === needed) break;
+    if (index === appliances.length) return true;
+
+    const appliance = appliances[index];
+    for (const placement of candidateOrders[index]) {
+      const mask = maskForPlacement(placement);
+      const occupiedMask = occupiedByCircuit.get(appliance.circuit) ?? 0;
+      if ((occupiedMask & mask) !== 0) continue;
+      occupiedByCircuit.set(appliance.circuit, occupiedMask | mask);
+      chosen[index] = placement;
+      if (search(index + 1)) return true;
+      chosen[index] = null;
+      occupiedByCircuit.set(appliance.circuit, occupiedMask);
     }
-    placement.sort((a, b) => a - b);
-    if (placement.length === needed) return placement;
+    return false;
   }
 
-  fail('INFEASIBLE_CIRCUIT', `The naive evening plan cannot fit appliance "${appliance.id}" on circuit "${appliance.circuit}".`, {
-    applianceId: appliance.id,
-    circuit: appliance.circuit
-  });
+  if (!search(0)) {
+    fail('INFEASIBLE_CIRCUIT', 'The naive evening plan cannot fit these appliance windows without double-booking an hour.', {
+      applianceIds: appliances.map((appliance) => appliance.id)
+    });
+  }
+  return chosen;
 }
 
 export function naiveEveningPlan(intensityInput, appliancesInput, eveningHour = 18) {
@@ -510,13 +553,8 @@ export function naiveEveningPlan(intensityInput, appliancesInput, eveningHour = 
     fail('MALFORMED_INPUT', 'Evening hour must be an integer from 0 to 23.', { eveningHour });
   }
 
-  const occupiedByCircuit = new Map();
-  const assignments = appliances.map((appliance) => {
-    const occupiedMask = occupiedByCircuit.get(appliance.circuit) ?? 0;
-    const placement = findNaivePlacement(appliance, occupiedMask, eveningHour);
-    occupiedByCircuit.set(appliance.circuit, occupiedMask | maskForPlacement(placement));
-    return describePlacement(intensity, appliance, placement);
-  });
+  const placements = findNaivePlacements(appliances, eveningHour);
+  const assignments = appliances.map((appliance, index) => describePlacement(intensity, appliance, placements[index]));
 
   return Object.freeze({
     eveningHour,

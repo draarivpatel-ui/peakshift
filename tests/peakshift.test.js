@@ -304,6 +304,17 @@ test('naive evening plan starts at the evening hour when feasible', () => {
   close(plan.grams, 500);
 });
 
+test('naive evening plan backtracks when first-fit greedy placement blocks a feasible later load', () => {
+  const flexible = appliance({ id: 'flexible', runMinutes: 600, deadlineHour: 24 });
+  const early = appliance({ id: 'early', runMinutes: 480, deadlineHour: 8 });
+  const result = solveSchedule(inputFor(flat500, [flexible, early]));
+  const flexibleNaive = result.naive.assignments.find((assignment) => assignment.applianceId === 'flexible');
+  const earlyNaive = result.naive.assignments.find((assignment) => assignment.applianceId === 'early');
+  assert.deepEqual(flexibleNaive.hours, Array.from({ length: 10 }, (_, index) => index + 8));
+  assert.deepEqual(earlyNaive.hours, Array.from({ length: 8 }, (_, index) => index));
+  assert.equal(result.totals.optimizedGrams, result.totals.naiveGrams);
+});
+
 test('savings math reconciles appliance rows to plan totals', () => {
   const result = solveSchedule(samplePlanningInput('solar-heavy'));
   assert.ok(result.totals.optimizedGrams < result.totals.naiveGrams);

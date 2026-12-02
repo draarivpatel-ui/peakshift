@@ -27,7 +27,7 @@ The day is divided into 24 hourly intensity slots. Every appliance needs `ceil(r
 
 A one-shot placement is one consecutive run of hours. A repeatable placement is any set of distinct hours before its deadline. For each circuit, the solver enumerates legal placements, sorts them by cost and placement order, then performs branch-and-bound search with a bit mask of occupied hours. It returns the minimum-cost feasible assignment under the model. Ties resolve deterministically by lexicographic hour order. If a deadline or circuit makes the instance impossible, the solver rejects it. If the exact search space exceeds the explicit cap, the solver reports that limitation instead of silently switching to a heuristic.
 
-The comparison plan is deliberately simple. It starts appliances at 18:00 when feasible, respects the same deadlines and circuit exclusions, and otherwise falls back to the earliest feasible hours in input order. It is a behavioral baseline for comparison, not a claim about how every household behaves.
+The comparison plan is deliberately simple. It starts appliances at 18:00 when feasible, respects the same deadlines and circuit exclusions, and otherwise falls back to the earliest feasible hours in input order. If that first-fit preference would block a later appliance even though a feasible arrangement exists, it backtracks rather than rejecting the whole instance. It is a behavioral baseline for comparison, not a claim about how every household behaves.
 
 ## Honest limits
 
@@ -50,9 +50,9 @@ npm test
 npm run check:browser
 ```
 
-The Node suite contains 26 deterministic test cases and 89 assertion statements. Coverage includes intensity parsing, malformed input, appliance validation, hour-window feasibility, deadline rejection, placement validation, contiguous and split runs, prorated emissions, circuit conflict detection, naive-plan behavior, savings reconciliation, deterministic output, oversized-search refusal and solver equivalence with a brute-force oracle on small instances.
+The Node suite contains 27 deterministic test cases and 92 assertion statements. Coverage includes intensity parsing, malformed input, appliance validation, hour-window feasibility, deadline rejection, placement validation, contiguous and split runs, prorated emissions, circuit conflict detection, naive-plan behavior, savings reconciliation, deterministic output, oversized-search refusal and solver equivalence with a brute-force oracle on small instances.
 
-The browser harness adds 22 checks in headless Chrome. It verifies rendering, offline resource loading, the acknowledgment gate, deterministic sample totals, summary rows and profile invalidation.
+The browser harness adds 28 checks in headless Chrome. It verifies rendering, offline resource loading, the acknowledgment gate, deterministic sample totals, summary rows, generated appliance id uniqueness and profile invalidation.
 
 ## Screenshots and video
 

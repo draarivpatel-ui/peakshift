@@ -78,11 +78,37 @@ try {
   check('six marginal saving rows render', await evaluate('document.querySelectorAll("#savings-rows tr").length') === 6);
   check('EV windows differ between plans', await evaluate('document.querySelector("#savings-rows tr").children[1].textContent') !== await evaluate('document.querySelector("#savings-rows tr").children[2].textContent'));
 
+  await click('#acknowledge-model');
+  check('withdrawing acknowledgment hides the modeled summary', await evaluate('document.querySelector("#summary-panel").hidden') === true);
+  check('withdrawing acknowledgment disables the summary button', await evaluate('document.querySelector("#reveal-summary").disabled') === true);
+  await click('#acknowledge-model');
+  check('re-acknowledging enables the summary button', await evaluate('document.querySelector("#reveal-summary").disabled') === false);
+  await click('#reveal-summary');
+  await sleep(240);
+  check('re-acknowledging can reopen the modeled summary', await evaluate('document.querySelector("#summary-panel").hidden') === false);
+
   await click('[data-profile="wind-heavy"]');
   await sleep(300);
   check('switching profiles invalidates the prior results', await evaluate('document.querySelector("#results").hidden') === true);
   check('wind profile becomes the checked option', await evaluate('document.querySelector(\'[data-profile="wind-heavy"]\').getAttribute("aria-checked")') === 'true');
   check('wind low statistic updates', await evaluate('document.querySelector("#stat-low").textContent.includes("108 g")'));
+
+  await click('#reset-sample');
+  await click('#add-appliance');
+  await click('#appliance-rows tr:first-child .remove-row');
+  await click('#add-appliance');
+  const customIdState = await evaluate(`(() => {
+    const ids = window.__peakshift.state.appliances.map((appliance) => appliance.id).filter((id) => id.startsWith('custom-load-'));
+    return { ids, unique: new Set(ids).size === ids.length };
+  })()`);
+  check('generated custom appliance ids stay unique after remove and re-add', customIdState.unique, customIdState.ids.join(','));
+  await click('#solve-button');
+  await sleep(450);
+  const customSolveState = await evaluate(`(() => ({
+    resultsHidden: document.querySelector('#results').hidden,
+    errorText: document.querySelector('#error-panel').textContent
+  }))()`);
+  check('re-added custom appliances solve without a duplicate id error', customSolveState.resultsHidden === false && !customSolveState.errorText.includes('Duplicate appliance id'), customSolveState.errorText);
   check('no console errors or uncaught exceptions occurred', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   console.log(`browser checks passed: ${checks.length}/${checks.length}`);
