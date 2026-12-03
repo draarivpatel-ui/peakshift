@@ -470,17 +470,7 @@ function hourOrderForNaive(eveningHour, deadline) {
   return order;
 }
 
-function compareNumericList(first, second) {
-  const length = Math.max(first.length, second.length);
-  for (let index = 0; index < length; index += 1) {
-    const a = first[index] ?? -1;
-    const b = second[index] ?? -1;
-    if (a !== b) return a - b;
-  }
-  return 0;
-}
-
-function naiveCandidatePlacements(appliance, eveningHour) {
+function assertNaiveDeadlineFeasible(appliance) {
   const needed = slotsNeeded(appliance);
   const deadline = effectiveDeadlineHour(appliance);
   if (needed > deadline) {
@@ -490,60 +480,122 @@ function naiveCandidatePlacements(appliance, eveningHour) {
       slotsNeeded: needed
     });
   }
+}
 
+function preferredNaivePlacement(appliance, occupiedMask, eveningHour) {
+  const needed = slotsNeeded(appliance);
+  const deadline = effectiveDeadlineHour(appliance);
   const hourOrder = hourOrderForNaive(eveningHour, deadline);
+
+  if (appliance.mode === 'repeatable') {
+    const preferred = [];
+    for (const hour of hourOrder) {
+      if ((occupiedMask & (1 << hour)) === 0) preferred.push(hour);
+      if (preferred.length === needed) break;
+    }
+    if (preferred.length < needed) return null;
+    return preferred.sort((a, b) => a - b);
+  }
+
   const preferenceRank = new Map(hourOrder.map((hour, index) => [hour, index]));
-  const decorated = generatePlacements(appliance).map((placement, index) => ({
-    placement,
-    index,
-    preferenceKey: appliance.mode === 'one-shot'
-      ? [preferenceRank.get(placement[0])]
-      : placement.map((hour) => preferenceRank.get(hour)).sort((a, b) => a - b)
-  }));
-  decorated.sort((first, second) => {
-    const byPreference = compareNumericList(first.preferenceKey, second.preferenceKey);
-    if (byPreference !== 0) return byPreference;
-    const byHours = comparePlacements(first.placement, second.placement);
-    return byHours !== 0 ? byHours : first.index - second.index;
+  const starts = [];
+  for (let start = 0; start + needed <= deadline; start += 1) starts.push(start);
+  starts.sort((first, second) => {
+    const byPreference = preferenceRank.get(first) - preferenceRank.get(second);
+    return byPreference !== 0 ? byPreference : first - second;
   });
-  return decorated.map(({ placement }) => placement);
+
+  for (const start of starts) {
+    const placement = Array.from({ length: needed }, (_, offset) => start + offset);
+    if ((occupiedMask & maskForPlacement(placement)) === 0) return placement;
+  }
+  return null;
+}
+
+function constraintOrderedNaiveEntries(entries) {
+  return entries.slice().sort((first, second) => {
+    const firstDeadline = effectiveDeadlineHour(first.appliance);
+    const secondDeadline = effectiveDeadlineHour(second.appliance);
+    if (firstDeadline !== secondDeadline) return firstDeadline - secondDeadline;
+    const firstCount = estimatePlacementCount(first.appliance);
+    const secondCount = estimatePlacementCount(second.appliance);
+    if (firstCount !== secondCount) return firstCount - secondCount;
+    const firstNeeded = slotsNeeded(first.appliance);
+    const secondNeeded = slotsNeeded(second.appliance);
+    if (firstNeeded !== secondNeeded) return secondNeeded - firstNeeded;
+    return first.inputIndex - second.inputIndex;
+  });
+}
+
+function greedyNaiveCircuitPlacements(orderedEntries, eveningHour) {
+  let occupiedMask = 0;
+  const placements = new Map();
+  for (const entry of orderedEntries) {
+    const placement = preferredNaivePlacement(entry.appliance, occupiedMask, eveningHour);
+    if (!placement) return null;
+    placements.set(entry.inputIndex, placement);
+    occupiedMask |= maskForPlacement(placement);
+  }
+  return placements;
+}
+
+function deadlineFeasibleCircuitPlacements(entries) {
+  const ordered = entries.slice().sort((first, second) => {
+    const firstDeadline = effectiveDeadlineHour(first.appliance);
+    const secondDeadline = effectiveDeadlineHour(second.appliance);
+    if (firstDeadline !== secondDeadline) return firstDeadline - secondDeadline;
+    return first.inputIndex - second.inputIndex;
+  });
+
+  let nextHour = 0;
+  const placements = new Map();
+  for (const entry of ordered) {
+    const needed = slotsNeeded(entry.appliance);
+    const endHour = nextHour + needed;
+    if (endHour > effectiveDeadlineHour(entry.appliance)) return null;
+    placements.set(entry.inputIndex, Array.from({ length: needed }, (_, offset) => nextHour + offset));
+    nextHour = endHour;
+  }
+  return placements;
 }
 
 function findNaivePlacements(appliances, eveningHour) {
-  const candidateOrders = appliances.map((appliance) => naiveCandidatePlacements(appliance, eveningHour));
-  const occupiedByCircuit = new Map();
+  const groups = new Map();
+  appliances.forEach((appliance, inputIndex) => {
+    if (!groups.has(appliance.circuit)) groups.set(appliance.circuit, []);
+    groups.get(appliance.circuit).push({ appliance, inputIndex });
+  });
+
   const chosen = Array.from({ length: appliances.length }, () => null);
-  let nodes = 0;
+  const constraintRepairCircuits = [];
+  const fallbackCircuits = [];
 
-  function search(index) {
-    nodes += 1;
-    if (nodes > DEFAULT_MAX_NODES) {
-      fail('SEARCH_SPACE_TOO_LARGE', `Naive evening placement search exceeded ${DEFAULT_MAX_NODES} nodes.`, {
-        maxNodes: DEFAULT_MAX_NODES
-      });
-    }
-    if (index === appliances.length) return true;
+  for (const [circuit, entries] of groups.entries()) {
+    for (const entry of entries) assertNaiveDeadlineFeasible(entry.appliance);
 
-    const appliance = appliances[index];
-    for (const placement of candidateOrders[index]) {
-      const mask = maskForPlacement(placement);
-      const occupiedMask = occupiedByCircuit.get(appliance.circuit) ?? 0;
-      if ((occupiedMask & mask) !== 0) continue;
-      occupiedByCircuit.set(appliance.circuit, occupiedMask | mask);
-      chosen[index] = placement;
-      if (search(index + 1)) return true;
-      chosen[index] = null;
-      occupiedByCircuit.set(appliance.circuit, occupiedMask);
+    let placements = greedyNaiveCircuitPlacements(entries, eveningHour);
+    if (!placements) {
+      placements = greedyNaiveCircuitPlacements(constraintOrderedNaiveEntries(entries), eveningHour);
+      if (placements) constraintRepairCircuits.push(circuit);
     }
-    return false;
+    if (!placements) {
+      placements = deadlineFeasibleCircuitPlacements(entries);
+      if (!placements) {
+        fail('INFEASIBLE_CIRCUIT', `The naive evening plan cannot fit circuit "${circuit}" without double-booking an hour.`, {
+          circuit,
+          applianceIds: entries.map((entry) => entry.appliance.id)
+        });
+      }
+      fallbackCircuits.push(circuit);
+    }
+
+    for (const [inputIndex, placement] of placements.entries()) {
+      validatePlacement(placement, appliances[inputIndex]);
+      chosen[inputIndex] = placement;
+    }
   }
 
-  if (!search(0)) {
-    fail('INFEASIBLE_CIRCUIT', 'The naive evening plan cannot fit these appliance windows without double-booking an hour.', {
-      applianceIds: appliances.map((appliance) => appliance.id)
-    });
-  }
-  return chosen;
+  return { placements: chosen, constraintRepairCircuits, fallbackCircuits };
 }
 
 export function naiveEveningPlan(intensityInput, appliancesInput, eveningHour = 18) {
@@ -553,13 +605,19 @@ export function naiveEveningPlan(intensityInput, appliancesInput, eveningHour = 
     fail('MALFORMED_INPUT', 'Evening hour must be an integer from 0 to 23.', { eveningHour });
   }
 
-  const placements = findNaivePlacements(appliances, eveningHour);
-  const assignments = appliances.map((appliance, index) => describePlacement(intensity, appliance, placements[index]));
+  const naiveSearch = findNaivePlacements(appliances, eveningHour);
+  const assignments = appliances.map((appliance, index) => describePlacement(intensity, appliance, naiveSearch.placements[index]));
 
   return Object.freeze({
     eveningHour,
     assignments: Object.freeze(assignments),
-    grams: assignments.reduce((total, assignment) => total + assignment.grams, 0)
+    grams: assignments.reduce((total, assignment) => total + assignment.grams, 0),
+    construction: Object.freeze({
+      heuristic: true,
+      ordering: 'evening-first greedy, constraint-ordered repair, earliest-deadline feasible fallback',
+      constraintRepairCircuits: Object.freeze(naiveSearch.constraintRepairCircuits),
+      fallbackCircuits: Object.freeze(naiveSearch.fallbackCircuits)
+    })
   });
 }
 

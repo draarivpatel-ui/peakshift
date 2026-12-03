@@ -12,6 +12,7 @@ import {
   naiveEveningPlan,
   normalizeAppliance,
   normalizePlanningInput,
+  parseAppliances,
   parseIntensity,
   placementIsContiguous,
   placementsOverlap,
@@ -313,6 +314,56 @@ test('naive evening plan backtracks when first-fit greedy placement blocks a fea
   assert.deepEqual(flexibleNaive.hours, Array.from({ length: 10 }, (_, index) => index + 8));
   assert.deepEqual(earlyNaive.hours, Array.from({ length: 8 }, (_, index) => index));
   assert.equal(result.totals.optimizedGrams, result.totals.naiveGrams);
+});
+
+test('naive evening plan completes the dense five-repeatable supported-input reproducer', () => {
+  const repeatableLoads = Array.from({ length: 5 }, (_, index) => appliance({
+    id: `flexible-${index}`,
+    runMinutes: 240,
+    deadlineHour: 24,
+    mode: 'repeatable'
+  }));
+  const early = appliance({ id: 'early', runMinutes: 240, deadlineHour: 8, mode: 'one-shot' });
+  const input = inputFor(flat500, [...repeatableLoads, early]);
+  const result = solveSchedule(input);
+  const naiveById = new Map(result.naive.assignments.map((assignment) => [assignment.applianceId, assignment]));
+  assert.equal(result.naive.assignments.length, 6);
+  assert.deepEqual(naiveById.get('flexible-0').hours, [18, 19, 20, 21]);
+  assert.deepEqual(naiveById.get('flexible-1').hours, [4, 5, 22, 23]);
+  assert.deepEqual(naiveById.get('early').hours, [0, 1, 2, 3]);
+  const naiveHours = result.naive.assignments.flatMap((assignment) => assignment.hours);
+  assert.equal(naiveHours.length, 24);
+  assert.equal(new Set(naiveHours).size, 24);
+  assert.equal(result.naive.assignments.every((assignment) => validatePlacement(
+    assignment.hours,
+    result.appliances.find((item) => item.id === assignment.applianceId)
+  )), true);
+  assert.deepEqual(result.naive.construction.constraintRepairCircuits, ['main']);
+  assert.deepEqual(result.naive.construction.fallbackCircuits, []);
+  assert.equal(JSON.stringify(solveSchedule(input).naive.assignments), JSON.stringify(result.naive.assignments));
+  assert.equal(JSON.stringify(naiveEveningPlan(flat500, input.appliances).assignments), JSON.stringify(result.naive.assignments));
+});
+
+test('naive evening feasible fallback is explicit and still produces a valid circuit plan', () => {
+  const appliances = [
+    appliance({ id: 'late-repeatable', runMinutes: 60, deadlineHour: 21, mode: 'repeatable' }),
+    appliance({ id: 'middle-run', runMinutes: 300, deadlineHour: 19 }),
+    appliance({ id: 'long-run', runMinutes: 360, deadlineHour: 21 }),
+    appliance({ id: 'evening-run', runMinutes: 420, deadlineHour: 24 }),
+    appliance({ id: 'late-one-hour', runMinutes: 60, deadlineHour: 24 }),
+    appliance({ id: 'early-run', runMinutes: 120, deadlineHour: 18 })
+  ];
+  const plan = naiveEveningPlan(flat500, appliances);
+  const normalized = parseAppliances(appliances);
+  assert.deepEqual(plan.construction.fallbackCircuits, ['main']);
+  assert.equal(plan.assignments.every((assignment) => validatePlacement(
+    assignment.hours,
+    normalized.find((item) => item.id === assignment.applianceId)
+  )), true);
+  const usedHours = plan.assignments.flatMap((assignment) => assignment.hours);
+  assert.equal(usedHours.length, 22);
+  assert.equal(new Set(usedHours).size, 22);
+  assert.deepEqual(plan.assignments.find((assignment) => assignment.applianceId === 'early-run').hours, [0, 1]);
 });
 
 test('savings math reconciles appliance rows to plan totals', () => {
