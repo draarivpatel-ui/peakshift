@@ -1,7 +1,10 @@
 # PeakShift
 
-Live app: https://aariv.xyz/peakshift/
-Source code: https://github.com/draarivpatel-ui/peakshift
+**Live app:** [https://aariv.xyz/peakshift/](https://aariv.xyz/peakshift/)
+
+**Source code:** [https://github.com/draarivpatel-ui/peakshift](https://github.com/draarivpatel-ui/peakshift)
+
+**Devpost submission:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md) with a judge-ready 60-second walkthrough, verification commands, and assistance disclosure.
 
 PeakShift is an offline home-load shifter built in November 2026. It schedules flexible household appliances against one synthetic day of hourly grid carbon intensity and compares the optimized plan with a naive evening-first plan.
 
