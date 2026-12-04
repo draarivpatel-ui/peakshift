@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/peakshift.js",
   "scripts": {
-    "test": "node --test tests/peakshift.test.js",
+    "test": "node --test tests/*.test.js",
     "check:browser": "node scripts/browser-check.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "serve": "node scripts/serve.mjs"

@@ -53,7 +53,7 @@ npm test
 npm run check:browser
 ```
 
-The Node suite contains 29 deterministic test cases and 108 assertion statements. Coverage includes intensity parsing, malformed input, appliance validation, hour-window feasibility, deadline rejection, placement validation, contiguous and split runs, prorated emissions, circuit conflict detection, naive-plan behavior, savings reconciliation, deterministic output, oversized-search refusal and solver equivalence with a brute-force oracle on small instances.
+The Node suite contains 31 deterministic test cases and 120 assertion statements. Coverage includes intensity parsing, malformed input, appliance validation, hour-window feasibility, deadline rejection, placement validation, contiguous and split runs, prorated emissions, circuit conflict detection, naive-plan behavior, savings reconciliation, deterministic output, oversized-search refusal, solver equivalence with a brute-force oracle on small instances, and the social preview image tags and file.
 
 The browser harness adds 28 checks in headless Chrome. It verifies rendering, offline resource loading, the acknowledgment gate, deterministic sample totals, summary rows, generated appliance id uniqueness and profile invalidation.
 
