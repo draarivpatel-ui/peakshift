@@ -250,6 +250,127 @@ h3 {
   font-size: .78rem;
 }
 
+.problem-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(360px, .98fr);
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(72, 202, 228, .34);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, rgba(72, 202, 228, .1), rgba(13, 28, 21, .84) 52%, rgba(112, 224, 0, .08));
+}
+
+.problem-copy {
+  display: grid;
+  align-content: center;
+  gap: .85rem;
+}
+
+.problem-statement {
+  margin: 0;
+  max-width: 74ch;
+  font-size: clamp(1.04rem, 1.45vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.38;
+}
+
+.judge-demo-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem;
+}
+
+.judge-demo-button {
+  min-height: 2.75rem;
+  padding-right: 1rem;
+  padding-left: 1rem;
+}
+
+.judge-demo-note {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.judge-proof-card {
+  margin: 0;
+  padding: .9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(4, 10, 7, .52);
+}
+
+.judge-proof-card[data-state="complete"] {
+  border-color: rgba(112, 224, 0, .58);
+}
+
+.judge-proof-card[data-state="error"] {
+  border-color: rgba(255, 107, 107, .62);
+}
+
+.proof-heading {
+  display: grid;
+  gap: .32rem;
+}
+
+.proof-kicker {
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: .74rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.proof-verdict {
+  margin: 0;
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.32;
+}
+
+.proof-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .45rem;
+  margin: .75rem 0 0;
+}
+
+.proof-metrics div {
+  min-width: 0;
+  padding: .58rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(13, 28, 21, .72);
+}
+
+.proof-metrics dt {
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.proof-metrics dd {
+  margin: .16rem 0 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: .92rem;
+}
+
+.proof-detail,
+.proof-search {
+  margin: .58rem 0 0;
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+.proof-search {
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: .76rem;
+}
+
 .planner-grid {
   display: grid;
   grid-template-columns: minmax(410px, .93fr) minmax(620px, 1.35fr);
@@ -1001,11 +1122,13 @@ body[data-shot="summary"] .search-meta {
 
 @media (max-width: 1100px) {
   .planner-grid,
+  .problem-panel,
   .model-grid {
     grid-template-columns: 1fr;
   }
 
-  .metric-grid {
+  .metric-grid,
+  .proof-metrics {
     grid-template-columns: repeat(2, 1fr);
   }
 

@@ -9,19 +9,17 @@ PeakShift is an offline carbon-aware household load planner that turns flexible 
 - Live demo: [https://aariv.xyz/peakshift/](https://aariv.xyz/peakshift/)
 - Repository: [https://github.com/draarivpatel-ui/peakshift](https://github.com/draarivpatel-ui/peakshift)
 
-## 60-second judge demo script
+## 30-second judge demo script
 
-**0 to 10 seconds:** Open the live demo. Point out the **Offline static app** pill, the three synthetic profile choices **Solar-heavy**, **Wind-heavy**, and **Coal-heavy**, and the 24-bar intensity chart. The default sample queue has six editable appliances, including **EV top-up charge**, **Dishwasher**, **Heat-pump water heater**, and **Pool filtration pump**.
+**0 to 5 seconds:** Open the live demo. Read the one-sentence problem statement above the fold, point out the **Offline static app** pill, and identify the editable six-appliance household sample.
 
-**10 to 20 seconds:** Press **Plan lowest-carbon schedule**. Show the **Optimized schedule** section, the exact branch-and-bound search metadata, and the **Circuit reservations by hour** timeline. Explain that one-shot runs stay contiguous, repeatable runs may split, and each circuit cannot be double-booked.
+**5 to 10 seconds:** Press the 1-click **Run 30s Judge Demo** button. Explain that it loads the shipped solar-heavy showcase and drives the same exact branch-and-bound solver as the editable planner, with no network call and no hardcoded verdict.
 
-**20 to 30 seconds:** Scroll to **Modeled or measured?** The summary is intentionally locked. Check **I understand that the result is modeled, not measured**, then press **Show modeled summary**. This gate is part of the project: the carbon result is modeled, not measured.
+**10 to 17 seconds:** Read the live proof card. It reports real computed optimized kgCO2e, naive-evening kgCO2e, modeled saving, reduction, exact search evidence, and a concrete appliance window move.
 
-**30 to 40 seconds:** Read the deterministic solar-heavy sample result: **1.85 kgCO2e** for the optimized plan versus **11.55 kgCO2e** for the naive evening plan, with modeled saving and reduction cards. Show the per-appliance table comparing naive windows, optimized windows, energy, and marginal savings.
+**17 to 24 seconds:** Show the **Optimized schedule** section and the **Circuit reservations by hour** timeline. Explain that one-shot runs stay contiguous, repeatable runs may split, deadlines are hard, and each circuit cannot be double-booked.
 
-**40 to 50 seconds:** With the solar-heavy summary still visible, point out **Download JSON report** and **Print summary**. Open **Custom JSON input** and identify **Apply JSON** and **Export current JSON** as the reproducible scenario path.
-
-**50 to 60 seconds:** Switch to **Wind-heavy** and note that prior results are invalidated rather than reused. Scroll to **What this does not model** and **Model contract**. Close on the key distinction: exact optimization inside a clearly bounded hourly model, not a promise of measured real-world emissions reduction.
+**24 to 30 seconds:** Scroll to **Modeled or measured?** The detailed summary remains intentionally locked until the judge checks **I understand that the result is modeled, not measured** and presses **Show modeled summary**. Close on the distinction: exact optimization inside a clearly bounded hourly model, not a promise of measured real-world emissions reduction.
 
 ## Inspiration
 

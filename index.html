@@ -47,6 +47,42 @@
         </div>
       </div>
 
+      <div class="problem-panel" aria-label="Problem and judge demo">
+        <div class="problem-copy">
+          <p class="problem-statement">Households with flexible EV, laundry, and water-heating loads are hurt by invisible evening carbon peaks, and PeakShift computes exactly when the same appliances can run to minimize modeled emissions within deadline and circuit constraints.</p>
+          <div class="judge-demo-row">
+            <button type="button" class="primary-button judge-demo-button" id="run-judge-demo" aria-describedby="judge-demo-note">Run 30s Judge Demo</button>
+            <p class="judge-demo-note" id="judge-demo-note">Loads the shipped solar-heavy household sample, runs the exact solver, and leaves the full editable planner intact.</p>
+          </div>
+        </div>
+        <aside class="judge-proof-card" id="judge-proof" aria-label="Live judge demo proof" aria-live="polite" aria-atomic="true">
+          <div class="proof-heading">
+            <span class="proof-kicker">Live solver proof</span>
+            <p class="proof-verdict" id="proof-verdict">Press Run 30s Judge Demo to compute the real modeled verdict.</p>
+          </div>
+          <dl class="proof-metrics" aria-label="Judge demo computed metrics">
+            <div>
+              <dt>Optimized</dt>
+              <dd id="proof-optimized">-</dd>
+            </div>
+            <div>
+              <dt>Naive evening</dt>
+              <dd id="proof-naive">-</dd>
+            </div>
+            <div>
+              <dt>Modeled saving</dt>
+              <dd id="proof-saving">-</dd>
+            </div>
+            <div>
+              <dt>Reduction</dt>
+              <dd id="proof-reduction">-</dd>
+            </div>
+          </dl>
+          <p class="proof-detail" id="proof-detail">The button uses the same solver, sample data, hard deadlines, and circuit rules as the editable planner.</p>
+          <p class="proof-search" id="proof-search">No demo run yet.</p>
+        </aside>
+      </div>
+
       <div class="planner-grid">
         <section class="panel grid-panel" aria-labelledby="grid-title">
           <div class="panel-heading">
